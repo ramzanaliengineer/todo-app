@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Advanced Todo App</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, sans-serif;
+    }
+
+    body{
+      background:#0f172a;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      min-height:100vh;
+      padding:20px;
+      color:white;
+    }
+
+    .container{
+      width:100%;
+      max-width:700px;
+      background:#1e293b;
+      padding:25px;
+      border-radius:15px;
+      box-shadow:0 0 20px rgba(0,0,0,0.4);
+    }
+
+    h1{
+      text-align:center;
+      margin-bottom:20px;
+      color:#38bdf8;
+    }
+
+    .top-controls{
+      display:flex;
+      gap:10px;
+      margin-bottom:15px;
+      flex-wrap:wrap;
+    }
+
+    input, select{
+      padding:12px;
+      border:none;
+      border-radius:8px;
+      outline:none;
+    }
+
+    #todoInput{
+      flex:1;
+    }
+
+    button{
+      border:none;
+      padding:12px 15px;
+      border-radius:8px;
+      cursor:pointer;
+      color:white;
+      transition:0.3s;
+    }
+
+    .add-btn{
+      background:#0ea5e9;
+    }
+
+    .add-btn:hover{
+      background:#0284c7;
+    }
+
+    .filters{
+      display:flex;
+      gap:10px;
+      margin:20px 0;
+      flex-wrap:wrap;
+    }
+
+    .filter-btn{
+      background:#334155;
+      flex:1;
+    }
+
+    .active-filter{
+      background:#0ea5e9;
+    }
+
+    .search-box{
+      width:100%;
+      margin-bottom:15px;
+    }
+
+    .search-box input{
+      width:100%;
+    }
+
+    ul{
+      list-style:none;
+    }
+
+    li{
+      background:#334155;
+      padding:15px;
+      border-radius:10px;
+      margin-bottom:12px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+
+    .task-info{
+      flex:1;
+    }
+
+    .completed{
+      text-decoration:line-through;
+      opacity:0.6;
+    }
+
+    .priority{
+      font-size:12px;
+      margin-top:5px;
+      color:#facc15;
+    }
+
+    .date{
+      font-size:12px;
+      color:#cbd5e1;
+      margin-top:5px;
+    }
+
+    .actions{
+      display:flex;
+      gap:5px;
+      flex-wrap:wrap;
+    }
+
+    .complete-btn{
+      background:green;
+    }
+
+    .edit-btn{
+      background:orange;
+    }
+
+    .delete-btn{
+      background:red;
+    }
+
+    .clear-btn{
+      background:#ef4444;
+      margin-top:15px;
+      width:100%;
+    }
+
+    .stats{
+      display:flex;
+      justify-content:space-between;
+      margin-top:15px;
+      background:#0f172a;
+      padding:10px;
+      border-radius:8px;
+      font-size:14px;
+    }
+
+    @media(max-width:600px){
+      li{
+        flex-direction:column;
+        align-items:flex-start;
+      }
+
+      .actions{
+        width:100%;
+      }
+
+      .actions button{
+        flex:1;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1>Advanced Todo App</h1>
+
+    <div class="top-controls">
+      <input type="text" id="todoInput" placeholder="Enter your task">
+
+      <select id="priority">
+        <option value="Low">Low</option>
+        <option value="Medium">Medium</option>
+        <option value="High">High</option>
+      </select>
+
+      <button class="add-btn" onclick="addTodo()">
+        Add Task
+      </button>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search task..." onkeyup="renderTodos()">
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active-filter" onclick="filterTodos('all', this)">All</button>
+      <button class="filter-btn" onclick="filterTodos('completed', this)">Completed</button>
+      <button class="filter-btn" onclick="filterTodos('pending', this)">Pending</button>
+    </div>
+
+    <ul id="todoList"></ul>
+
+    <button class="clear-btn" onclick="clearCompleted()">
+      Clear Completed Tasks
+    </button>
+
+    <div class="stats">
+      <span id="totalTasks">Total: 0</span>
+      <span id="completedTasks">Completed: 0</span>
+      <span id="pendingTasks">Pending: 0</span>
+    </div>
+
+  </div>
+
+  <script>
+
+    let todos = JSON.parse(localStorage.getItem("advancedTodos")) || [];
+    let currentFilter = "all";
+
+    function saveTodos(){
+      localStorage.setItem("advancedTodos", JSON.stringify(todos));
+    }
+
+    function updateStats(){
+
+      const total = todos.length;
+      const completed = todos.filter(todo => todo.completed).length;
+      const pending = total - completed;
+
+      document.getElementById("totalTasks").innerText = `Total: ${total}`;
+      document.getElementById("completedTasks").innerText = `Completed: ${completed}`;
+      document.getElementById("pendingTasks").innerText = `Pending: ${pending}`;
+
+    }
+
+    function addTodo(){
+
+      const input = document.getElementById("todoInput");
+      const priority = document.getElementById("priority").value;
+
+      const text = input.value.trim();
+
+      if(text === ""){
+        alert("Please enter a task");
+        return;
+      }
+
+      todos.push({
+        id: Date.now(),
+        text,
+        priority,
+        completed:false,
+        createdAt:new Date().toLocaleString()
+      });
+
+      saveTodos();
+      renderTodos();
+
+      input.value = "";
+
+    }
+
+    function renderTodos(){
+
+      const todoList = document.getElementById("todoList");
+      const search = document.getElementById("searchInput").value.toLowerCase();
+
+      todoList.innerHTML = "";
+
+      let filteredTodos = todos;
+
+      if(currentFilter === "completed"){
+        filteredTodos = todos.filter(todo => todo.completed);
+      }
+
+      if(currentFilter === "pending"){
+        filteredTodos = todos.filter(todo => !todo.completed);
+      }
+
+      filteredTodos = filteredTodos.filter(todo =>
+        todo.text.toLowerCase().includes(search)
+      );
+
+      filteredTodos.forEach(todo => {
+
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+          <div class="task-info">
+
+            <div class="${todo.completed ? 'completed' : ''}">
+              ${todo.text}
+            </div>
+
+            <div class="priority">
+              Priority: ${todo.priority}
+            </div>
+
+            <div class="date">
+              Created: ${todo.createdAt}
+            </div>
+
+          </div>
+
+          <div class="actions">
+
+            <button class="complete-btn" onclick="toggleComplete(${todo.id})">
+              ✔
+            </button>
+
+            <button class="edit-btn" onclick="editTodo(${todo.id})">
+              Edit
+            </button>
+
+            <button class="delete-btn" onclick="deleteTodo(${todo.id})">
+              Delete
+            </button>
+
+          </div>
+        `;
+
+        todoList.appendChild(li);
+
+      });
+
+      updateStats();
+
+    }
+
+    function toggleComplete(id){
+
+      todos = todos.map(todo => {
+
+        if(todo.id === id){
+          return {
+            ...todo,
+            completed: !todo.completed
+          };
+        }
+
+        return todo;
+
+      });
+
+      saveTodos();
+      renderTodos();
+
+    }
+
+    function deleteTodo(id){
+
+      todos = todos.filter(todo => todo.id !== id);
+
+      saveTodos();
+      renderTodos();
+
+    }
+
+    function editTodo(id){
+
+      const todo = todos.find(todo => todo.id === id);
+
+      const newText = prompt("Edit task", todo.text);
+
+      if(newText !== null && newText.trim() !== ""){
+
+        todo.text = newText;
+
+        saveTodos();
+        renderTodos();
+
+      }
+
+    }
+
+    function clearCompleted(){
+
+      todos = todos.filter(todo => !todo.completed);
+
+      saveTodos();
+      renderTodos();
+
+    }
+
+    function filterTodos(filter, element){
+
+      currentFilter = filter;
+
+      document.querySelectorAll(".filter-btn")
+        .forEach(btn => btn.classList.remove("active-filter"));
+
+      element.classList.add("active-filter");
+
+      renderTodos();
+
+    }
+
+    renderTodos();
+
+  </script>
+
+</body>
+</html>
